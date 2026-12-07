@@ -14,6 +14,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.Callable;
 
+import dev.pablo.api.InputValidator;
 import dev.pablo.models.DidModel;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Help.Ansi;
@@ -119,6 +120,18 @@ public class DidRemoveCommand implements Callable<Integer> {
 
         if (selectors > 1) {
             System.err.println(Ansi.AUTO.text("❌ @|red --did, --file and --group cannot be combined. |@"));
+            return 1;
+        }
+
+        if (!group.isBlank() && !InputValidator.isValidIdentifier(group.trim(), 1, 40)) {
+            System.err.println(Ansi.AUTO.text(
+                    "❌ @|red Invalid --group: use 1 to 40 letters, digits, underscores or hyphens. |@"));
+            return 1;
+        }
+
+        if (!cidGroup.isBlank() && !InputValidator.isValidIdentifier(cidGroup.trim(), 1, 40)) {
+            System.err.println(Ansi.AUTO.text(
+                    "❌ @|red Invalid --cid: use 1 to 40 letters, digits, underscores or hyphens. |@"));
             return 1;
         }
 

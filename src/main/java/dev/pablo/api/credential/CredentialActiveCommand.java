@@ -3,6 +3,7 @@ package dev.pablo.api.credential;
 import java.io.IOException;
 import java.util.concurrent.Callable;
 
+import dev.pablo.api.InputValidator;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Help.Ansi;
 import picocli.CommandLine.Option;
@@ -46,6 +47,12 @@ public class CredentialActiveCommand implements Callable<Integer> {
         }
 
         String userId = id.trim();
+
+        if (!InputValidator.isValidIdentifier(userId, 1, 20)) {
+            System.err.println(Ansi.AUTO.text(
+                    "❌ @|red Invalid ID: use 1 to 20 letters, digits, underscores or hyphens. |@"));
+            return 1;
+        }
 
         try {
             String response = repository.setActive(userId, true);

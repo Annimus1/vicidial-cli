@@ -2,6 +2,7 @@ package dev.pablo.api.list;
 
 import java.util.concurrent.Callable;
 
+import dev.pablo.api.InputValidator;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Help.Ansi;
 import picocli.CommandLine.Option;
@@ -77,6 +78,18 @@ public class ListCreateCommand implements Callable<Integer> {
 
         if (!ListRepository.isValidCampaignId(campaign)) {
             System.err.println(Ansi.AUTO.text("❌ @|red " + ListRepository.campaignIdError(campaign) + " |@"));
+            return 1;
+        }
+
+        if (!InputValidator.isValidText(name, 100)) {
+            System.err.println(Ansi.AUTO.text(
+                    "❌ @|red Invalid list name: it must be at most 100 characters and contain no control characters. |@"));
+            return 1;
+        }
+
+        if (!InputValidator.isValidText(description, 200)) {
+            System.err.println(Ansi.AUTO.text(
+                    "❌ @|red Invalid description: it must be at most 200 characters and contain no control characters. |@"));
             return 1;
         }
 

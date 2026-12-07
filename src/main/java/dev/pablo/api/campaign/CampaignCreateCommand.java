@@ -5,6 +5,7 @@ import java.util.concurrent.Callable;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import dev.pablo.api.InputValidator;
 import dev.pablo.api.VicidialClientSingleton;
 import dev.pablo.models.CampaignBuildInfo;
 import picocli.CommandLine.Command;
@@ -68,8 +69,9 @@ public class CampaignCreateCommand implements Callable<Integer> {
             return 1;
         }
 
-        if (this.campaign_ID.length() <= 4) {
-            System.err.println(Ansi.AUTO.text("❌ @|red Campaign ID should be greater than 4 characters. |@"));
+        if (!InputValidator.isValidIdentifier(this.campaign_ID.trim(), 5, 30)) {
+            System.err.println(Ansi.AUTO.text(
+                    "❌ @|red Campaign ID must be 5 to 30 letters, digits, underscores or hyphens. |@"));
             return 1;
         }
 
@@ -80,6 +82,18 @@ public class CampaignCreateCommand implements Callable<Integer> {
 
         if (this.campaignDescription.length() <= 4) {
             System.err.println(Ansi.AUTO.text("❌ @|red Description should be greater than 4 characters. |@"));
+            return 1;
+        }
+
+        if (!InputValidator.isValidText(this.campaignDescription, 200)) {
+            System.err.println(Ansi.AUTO.text(
+                    "❌ @|red Invalid description: it must be at most 200 characters and contain no control characters. |@"));
+            return 1;
+        }
+
+        if (!this.userPassword.isBlank() && !InputValidator.isValidText(this.userPassword, 128)) {
+            System.err.println(Ansi.AUTO.text(
+                    "❌ @|red Invalid password: it must be at most 128 characters and contain no control characters. |@"));
             return 1;
         }
 
@@ -105,6 +119,9 @@ public class CampaignCreateCommand implements Callable<Integer> {
     }
 
     public boolean createCampaign() {
+        this.campaign_ID = this.campaign_ID.trim();
+        this.campaignDescription = this.campaignDescription.trim();
+
         String step = "initialization";
         long campaignStartedAt = System.currentTimeMillis();
         long stepStartedAt = campaignStartedAt;

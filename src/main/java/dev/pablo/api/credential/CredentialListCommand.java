@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.Callable;
 
+import dev.pablo.api.InputValidator;
 import dev.pablo.models.UserModel;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Help.Ansi;
@@ -42,8 +43,16 @@ public class CredentialListCommand implements Callable<Integer> {
 
     @Override
     public Integer call() {
+        String userId = agentUser.trim();
+
+        if (!userId.isEmpty() && !InputValidator.isValidIdentifier(userId, 1, 20)) {
+            System.err.println(Ansi.AUTO.text(
+                    "❌ @|red Invalid ID: use 1 to 20 letters, digits, underscores or hyphens. |@"));
+            return 1;
+        }
+
         try {
-            List<UserModel> users = repository.fetchAll(agentUser.trim());
+            List<UserModel> users = repository.fetchAll(userId);
 
             CredentialTable.print(users, "Users found");
             return 0;

@@ -3,6 +3,7 @@ package dev.pablo.api.campaign;
 import java.io.IOException;
 import java.util.concurrent.Callable;
 
+import dev.pablo.api.InputValidator;
 import dev.pablo.api.VicidialClientSingleton;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Help.Ansi;
@@ -42,6 +43,12 @@ public class CampaignPauseCommand implements Callable<Integer> {
     public Integer call() {
         if (campaignId.isBlank()) {
             System.err.println(Ansi.AUTO.text("❌ @|red Parameter \"Campaign_Id\" is missing. |@ "));
+            return 1;
+        }
+
+        if (!InputValidator.isValidIdentifier(campaignId.trim(), 1, 30)) {
+            System.err.println(Ansi.AUTO.text(
+                    "❌ @|red Invalid campaign id: use 1 to 30 letters, digits, underscores or hyphens. |@"));
             return 1;
         }
 

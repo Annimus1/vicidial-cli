@@ -169,7 +169,14 @@ public class DidRepository {
         }
 
         if (areacode != null && !areacode.isBlank()) {
-            return areacode.trim();
+            String value = areacode.trim();
+
+            if (!value.matches("\\d{3}|[A-Za-z]{2}|NONE|---ALL---")) {
+                throw new IllegalArgumentException(
+                        "--areacode must be a 3-digit areacode, a two-letter state code, NONE or ---ALL---.");
+            }
+
+            return value.toUpperCase(Locale.ROOT);
         }
 
         return "NONE";

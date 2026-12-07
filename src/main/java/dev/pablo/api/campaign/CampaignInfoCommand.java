@@ -4,6 +4,7 @@ import java.util.concurrent.Callable;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import dev.pablo.api.InputValidator;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Help.Ansi;
 import picocli.CommandLine.Option;
@@ -60,6 +61,12 @@ public class CampaignInfoCommand implements Callable<Integer> {
 
         if (id.isBlank()) {
             return new CampaignListCommand(repository).call();
+        }
+
+        if (!InputValidator.isValidIdentifier(id, 1, 30)) {
+            System.err.println(Ansi.AUTO.text(
+                    "❌ @|red Invalid campaign id: use 1 to 30 letters, digits, underscores or hyphens. |@"));
+            return 1;
         }
 
         String response = repository.fetchDetail(id);

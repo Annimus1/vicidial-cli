@@ -131,8 +131,7 @@ public class ListRepository {
             return false;
         }
 
-        int length = campaignId.trim().length();
-        return length >= 2 && length <= 8;
+        return campaignId.trim().matches("[A-Za-z0-9_-]{2,8}");
     }
 
     /**
@@ -142,7 +141,8 @@ public class ListRepository {
      * @return a message describing the expected format
      */
     public static String campaignIdError(String campaignId) {
-        return "Invalid campaign id \"" + campaignId + "\": expected 2 to 8 characters.";
+        return "Invalid campaign id \"" + campaignId
+                + "\": expected 2 to 8 letters, digits, underscores or hyphens.";
     }
 
     /**

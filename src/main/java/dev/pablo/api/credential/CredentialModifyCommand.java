@@ -3,6 +3,7 @@ package dev.pablo.api.credential;
 import java.io.IOException;
 import java.util.concurrent.Callable;
 
+import dev.pablo.api.InputValidator;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Help.Ansi;
 import picocli.CommandLine.Option;
@@ -59,6 +60,24 @@ public class CredentialModifyCommand implements Callable<Integer> {
             return 1;
         }
 
+        if (!InputValidator.isValidIdentifier(id.trim(), 1, 20)) {
+            System.err.println(Ansi.AUTO.text(
+                    "❌ @|red Invalid ID: use 1 to 20 letters, digits, underscores or hyphens. |@"));
+            return 1;
+        }
+
+        if (!name.isEmpty() && !InputValidator.isValidText(name, 100)) {
+            System.err.println(Ansi.AUTO.text(
+                    "❌ @|red Invalid name: it must be at most 100 characters and contain no control characters. |@"));
+            return 1;
+        }
+
+        if (!password.isEmpty() && !InputValidator.isValidText(password, 128)) {
+            System.err.println(Ansi.AUTO.text(
+                    "❌ @|red Invalid password: it must be at most 128 characters and contain no control characters. |@"));
+            return 1;
+        }
+
         String userId = id.trim();
         System.out.println(Ansi.AUTO.text("⏱️  @|yellow Updating Credentials for: " + userId + "...|@"));
 
@@ -73,7 +92,7 @@ public class CredentialModifyCommand implements Callable<Integer> {
 
         try {
             System.out.println(Ansi.AUTO.text("@|blue Updating User ...|@"));
-            repository.updateUser(userId, name, password);
+            repository.updateUser(userId, name.trim(), password);
             System.err.println(Ansi.AUTO.text("☑️ @|blue Name and password has been updated.|@"));
 
             if (!password.isEmpty()) {

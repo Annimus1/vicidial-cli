@@ -3,6 +3,7 @@ package dev.pablo.api.lead;
 import java.io.IOException;
 import java.util.concurrent.Callable;
 
+import dev.pablo.api.InputValidator;
 import dev.pablo.models.LeadModel;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Help.Ansi;
@@ -46,6 +47,12 @@ public class LeadInfoCommand implements Callable<Integer> {
         }
 
         String id = leadId.trim();
+
+        if (!InputValidator.isValidDigits(id, 1, 20)) {
+            System.err.println(Ansi.AUTO.text("❌ @|red Invalid lead id: it must contain digits only. |@"));
+            return 1;
+        }
+
         System.out.println(Ansi.AUTO.text("@|yellow Searching lead details for ID: " + id + "...|@"));
 
         try {
