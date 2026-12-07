@@ -1,5 +1,6 @@
 package dev.pablo.api.list;
 
+import java.io.IOException;
 import java.util.concurrent.Callable;
 
 import dev.pablo.api.InputValidator;
@@ -102,7 +103,18 @@ public class ListCreateCommand implements Callable<Integer> {
             }
         }
 
-        String created = repository.create(id.isEmpty() ? null : id, name.trim(), description.trim(), campaign);
+        String created;
+
+        try {
+            created = repository.create(id.isEmpty() ? null : id, name.trim(), description.trim(), campaign);
+        } catch (IOException e) {
+            System.err.println(Ansi.AUTO.text("❌ @|red I/O error creating the list: " + e.getMessage() + " |@"));
+            return 1;
+        } catch (InterruptedException e) {
+            System.err.println(Ansi.AUTO.text("❌ @|red List creation was interrupted. |@"));
+            Thread.currentThread().interrupt();
+            return 1;
+        }
 
         if (created == null || created.isBlank()) {
             System.err.println(Ansi.AUTO.text("❌ @|red List was not created. |@"));

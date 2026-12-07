@@ -857,7 +857,7 @@ public class VicidialClientSingleton {
     /**
      * Retrieve the list of user groups by parsing the admin HTML page.
      *
-     * @return a List of UserGroupModel objects or null if no records are found
+     * @return a List of UserGroupModel objects, empty when no records are found
      * @throws IOException          if a network I/O error occurs
      * @throws InterruptedException if the operation is interrupted
      */
@@ -898,10 +898,9 @@ public class VicidialClientSingleton {
         // Display results to console
         if (groups.isEmpty()) {
             System.out.println("No records found in the table.");
-            return null;
-        } else {
-            return groups;
         }
+
+        return groups;
     }
 
     /**
@@ -1179,46 +1178,41 @@ public class VicidialClientSingleton {
      * @param listName        the name of the list to be created
      * @param listDescription the description of the list
      * @param campaignId      the ID of the campaign to associate the list with
-     * @return the ID of the created list, or null if creation failed
-     * @throws InterruptedException if the list already exists or if an error occurs
-     *                              during creation
+     * @return the ID of the created list, or null if Vicidial rejected the request
+     * @throws IOException          if the API cannot be reached
+     * @throws InterruptedException if the thread is interrupted while waiting
      */
-    public String createList(String listId, String listName, String listDescription, String campaignId) {
+    public String createList(String listId, String listName, String listDescription, String campaignId)
+            throws IOException, InterruptedException {
 
-        try {
-            if (listId == null) {
-                List<ListModel> currentLists = this.getAllLists();
-                listId = String.valueOf(this.getNextListId(currentLists));
-            }
+        if (listId == null) {
+            List<ListModel> currentLists = this.getAllLists();
+            listId = String.valueOf(this.getNextListId(currentLists));
+        }
 
-            String API_URL = this.buildApiUrl("add_list") + "&list_id=" + safeEncode(listId)
-                    + "&list_name=" + safeEncode(listName)
-                    + "&campaign_id=" + safeEncode(campaignId)
-                    + "&list_description=" + safeEncode(listDescription);
+        String API_URL = this.buildApiUrl("add_list") + "&list_id=" + safeEncode(listId)
+                + "&list_name=" + safeEncode(listName)
+                + "&campaign_id=" + safeEncode(campaignId)
+                + "&list_description=" + safeEncode(listDescription);
 
-            // Make create request
-            System.out.println(Ansi.AUTO.text("@|blue Creating New list: " + listId + "...|@"));
-            String response = this.executeApiCall(API_URL);
+        // Make create request
+        System.out.println(Ansi.AUTO.text("@|blue Creating New list: " + listId + "...|@"));
+        String response = this.executeApiCall(API_URL);
 
-            if (response.contains("ALREADY")) {
-                System.out.println(Ansi.AUTO.text("@|red 🔴 ERROR: add_list LIST ALREADY EXISTS |@"));
-                throw new InterruptedException("Fail while creating new List (Already Exists).");
-            }
-
-            if (response.contains("SUCCESS")) {
-                System.out
-                        .println(Ansi.AUTO.text("@|green ✅ SUCCESS: add_list LIST HAS BEEN ADDED - " + listId + "|@"));
-                return listId;
-            }
-
-            System.out.println(
-                    Ansi.AUTO.text("@|red 🔴 ERROR: add_list LIST WAS NOT ADDED - " + listId + " |@"));
-            return null;
-        } catch (Exception e) {
-            // TODO: handle exception
+        if (response.contains("ALREADY")) {
+            System.out.println(Ansi.AUTO.text("@|red 🔴 ERROR: add_list LIST ALREADY EXISTS |@"));
             return null;
         }
 
+        if (response.contains("SUCCESS")) {
+            System.out
+                    .println(Ansi.AUTO.text("@|green ✅ SUCCESS: add_list LIST HAS BEEN ADDED - " + listId + "|@"));
+            return listId;
+        }
+
+        System.out.println(
+                Ansi.AUTO.text("@|red 🔴 ERROR: add_list LIST WAS NOT ADDED - " + listId + " |@"));
+        return null;
     }
 
     /**
@@ -1292,16 +1286,14 @@ public class VicidialClientSingleton {
 
         // 4. Response handling
         if (responseBody.contains("CAMPAIGN NOT ADDED")) {
-            System.err.println(
-                    Ansi.AUTO.text("@|red 🔴 ERROR: CAMPAIGN " + cleanedCampaignId + " HAS NOT BEEN ADDED. |@"));
-        } else {
-            System.out.println(
-                    Ansi.AUTO.text("@|green ✅ SUCCESS: CAMPAIGN " + cleanedCampaignId + " HAS BEEN ADDED. |@"));
-
-            return cleanedCampaignId;
+            throw new IOException("Vicidial rejected the campaign '" + cleanedCampaignId
+                    + "': CAMPAIGN NOT ADDED.");
         }
 
-        return "";
+        System.out.println(
+                Ansi.AUTO.text("@|green ✅ SUCCESS: CAMPAIGN " + cleanedCampaignId + " HAS BEEN ADDED. |@"));
+
+        return cleanedCampaignId;
     }
 
     /**

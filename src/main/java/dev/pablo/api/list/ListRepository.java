@@ -56,9 +56,12 @@ public class ListRepository {
      * @param name            the list name
      * @param description     the list description
      * @param campaignId      the destination campaign
-     * @return the created list id, or null when creation failed
+     * @return the created list id, or null when Vicidial rejected the request
+     * @throws IOException          if the API cannot be reached
+     * @throws InterruptedException if the thread is interrupted while waiting
      */
-    public String create(String listId, String name, String description, String campaignId) {
+    public String create(String listId, String name, String description, String campaignId)
+            throws IOException, InterruptedException {
         return client.createList(listId, name, description, campaignId);
     }
 
