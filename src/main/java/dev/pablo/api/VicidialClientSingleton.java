@@ -217,10 +217,10 @@ public class VicidialClientSingleton {
         // Build the URL using the provided function name
         return new StringBuilder()
                 .append(baseUrl)
-                .append("?source=").append(source)
-                .append("&user=").append(apiUser)
-                .append("&pass=").append(apiPass)
-                .append("&function=").append(functionName)
+                .append("?source=").append(safeEncode(source))
+                .append("&user=").append(safeEncode(apiUser))
+                .append("&pass=").append(safeEncode(apiPass))
+                .append("&function=").append(safeEncode(functionName))
                 .toString();
     }
 
@@ -288,7 +288,7 @@ public class VicidialClientSingleton {
      */
     public String getLeadInfo(String leadId) throws IOException, InterruptedException {
 
-        String url = buildApiUrl("lead_all_info") + "&lead_id=" + leadId;
+        String url = buildApiUrl("lead_all_info") + "&lead_id=" + safeEncode(leadId);
 
         String response = executeApiCall(url);
         return response;
@@ -310,7 +310,7 @@ public class VicidialClientSingleton {
     public void DuplicateLeadInList(String leadId, String listId, String comments, String email)
             throws IOException, InterruptedException {
         // Build the URL
-        String url = buildApiUrl("lead_all_info") + "&lead_id=" + leadId;
+        String url = buildApiUrl("lead_all_info") + "&lead_id=" + safeEncode(leadId);
 
         // Lookup the contact
         System.out.println(Ansi.AUTO.text("@|yellow Searching lead details for ID: " + leadId + "...|@"));
@@ -337,9 +337,9 @@ public class VicidialClientSingleton {
 
         // Create URL for the new lead
         String urlLead = buildApiUrl("add_lead") +
-                "&phone_number=" + contactInfo.getPhone_number() +
+                "&phone_number=" + safeEncode(contactInfo.getPhone_number()) +
                 "&phone_code=1" +
-                "&list_id=" + listId +
+                "&list_id=" + safeEncode(listId) +
                 "&first_name=" + safeEncode(contactInfo.getFirst_name()) +
                 "&last_name=" + safeEncode(contactInfo.getLast_name()) +
                 "&address1=" + safeEncode(contactInfo.getAddress1()) +
@@ -379,13 +379,13 @@ public class VicidialClientSingleton {
      */
     public void updateUser(String ID, String name, String password) throws IOException, InterruptedException {
         // Build the URL
-        String userUrl = buildApiUrl("update_user") + "&agent_user=" + ID;
+        String userUrl = buildApiUrl("update_user") + "&agent_user=" + safeEncode(ID);
 
         if (!name.isEmpty()) {
-            userUrl = userUrl + String.format("&agent_full_name=%s", URLEncoder.encode(name, StandardCharsets.UTF_8));
+            userUrl = userUrl + String.format("&agent_full_name=%s", safeEncode(name));
         }
         if (!password.isEmpty()) {
-            userUrl = userUrl + String.format("&agent_pass=%s", password);
+            userUrl = userUrl + String.format("&agent_pass=%s", safeEncode(password));
         }
 
         String response = executeApiCall(userUrl);
@@ -476,9 +476,9 @@ public class VicidialClientSingleton {
 
         // Build the URL
         String phoneUrl = buildApiUrl("update_phone") +
-                "&extension=" + ID +
-                "&server_ip=" + this.serverIp +
-                "&phone_pass=" + password;
+                "&extension=" + safeEncode(ID) +
+                "&server_ip=" + safeEncode(this.serverIp) +
+                "&phone_pass=" + safeEncode(password);
 
         if (password.isEmpty()) {
             throw new IOException("Error: No password given.");
@@ -506,9 +506,12 @@ public class VicidialClientSingleton {
      */
     public void createUser(String ID, String password, String name, String userGroup)
             throws IOException, InterruptedException {
-        String userURL = buildApiUrl("add_user") + "&agent_user=" + ID + "&agent_pass=" + password
-                + "&hotkeys_active=1&closer_default_blended=1&agent_user_level=1&agent_full_name=" + name
-                + "&agent_user_group=" + userGroup;
+        String userURL = buildApiUrl("add_user")
+                + "&agent_user=" + safeEncode(ID)
+                + "&agent_pass=" + safeEncode(password)
+                + "&hotkeys_active=1&closer_default_blended=1&agent_user_level=1"
+                + "&agent_full_name=" + safeEncode(name)
+                + "&agent_user_group=" + safeEncode(userGroup);
 
         String response = executeApiCall(userURL);
 
@@ -532,20 +535,20 @@ public class VicidialClientSingleton {
 
         String cid = "0000000000";
         String phoneURL = buildApiUrl("add_phone") +
-                "&extension=" + ID +
-                "&dialplan_number=" + ID +
-                "&voicemail_id=" + ID +
-                "&phone_login=" + ID +
-                "&phone_pass=" + password +
-                "&server_ip=" + this.serverIp +
+                "&extension=" + safeEncode(ID) +
+                "&dialplan_number=" + safeEncode(ID) +
+                "&voicemail_id=" + safeEncode(ID) +
+                "&phone_login=" + safeEncode(ID) +
+                "&phone_pass=" + safeEncode(password) +
+                "&server_ip=" + safeEncode(this.serverIp) +
                 "&protocol=SIP" +
-                "&registration_password=" + password +
-                "&phone_full_name=" + ID +
+                "&registration_password=" + safeEncode(password) +
+                "&phone_full_name=" + safeEncode(ID) +
                 "&local_gmt=-5.00" +
                 "&is_webphone=Y" +
                 "&webphone_auto_answer=Y" +
-                "&outbound_cid=" + cid +
-                "&template_id=" + templateId;
+                "&outbound_cid=" + safeEncode(cid) +
+                "&template_id=" + safeEncode(templateId);
 
         String response = executeApiCall(phoneURL);
 
@@ -718,7 +721,9 @@ public class VicidialClientSingleton {
      */
     public void updateCampaignStatus(String campaignId, String active) throws IOException, InterruptedException {
         // &campaign_id=TESTOUT&active=N
-        String url = buildApiUrl("update_campaign") + "&campaign_id=" + campaignId + "&active=" + active;
+        String url = buildApiUrl("update_campaign")
+                + "&campaign_id=" + safeEncode(campaignId)
+                + "&active=" + safeEncode(active);
 
         String response = executeApiCall(url);
 
@@ -938,7 +943,7 @@ public class VicidialClientSingleton {
                 .build();
 
         // 2. Prepare credentials and sanitize the group ID
-        String cleanGroupId = CidName.toLowerCase().trim().replaceAll(" ", "%20") + "CID";
+        String cleanGroupId = CidName.toLowerCase().trim() + "CID";
         String auth = Base64.getEncoder().encodeToString((apiUser + ":" + apiPass).getBytes(StandardCharsets.UTF_8));
 
         // STEP 1: Simulate form access (GET) to initialize the session on the server
@@ -1021,7 +1026,7 @@ public class VicidialClientSingleton {
                 .build();
 
         // 2. Prepare credentials and sanitize the inbound group ID
-        String cleanGroupId = inboundName.toLowerCase().trim().replaceAll(" ", "%20") + "Inb";
+        String cleanGroupId = inboundName.toLowerCase().trim() + "Inb";
         String auth = Base64.getEncoder().encodeToString((apiUser + ":" + apiPass).getBytes(StandardCharsets.UTF_8));
 
         // STEP 1: Simulate form access (GET) to initialize the session on the server
@@ -1176,10 +1181,10 @@ public class VicidialClientSingleton {
                 listId = String.valueOf(this.getNextListId(currentLists));
             }
 
-            String API_URL = this.buildApiUrl("add_list") + "&list_id=" + listId
-                    + "&list_name=" + URLEncoder.encode(listName, StandardCharsets.UTF_8)
-                    + "&campaign_id=" + URLEncoder.encode(campaignId, StandardCharsets.UTF_8)
-                    + "&list_description=" + URLEncoder.encode(listDescription, StandardCharsets.UTF_8);
+            String API_URL = this.buildApiUrl("add_list") + "&list_id=" + safeEncode(listId)
+                    + "&list_name=" + safeEncode(listName)
+                    + "&campaign_id=" + safeEncode(campaignId)
+                    + "&list_description=" + safeEncode(listDescription);
 
             // Make create request
             System.out.println(Ansi.AUTO.text("@|blue Creating New list: " + listId + "...|@"));
@@ -1306,14 +1311,14 @@ public class VicidialClientSingleton {
             String cidGroupOrNumber)
             throws IOException, InterruptedException {
 
-        String closerCampaignsFormatted = inboundGroupId.trim();
+        String closerCampaignsFormatted = safeEncode(inboundGroupId.trim());
 
         // 3. Construir la URL con los parámetros de actualización de la Non-Agent API
         String urlBuilder = this.buildApiUrl("update_campaign") +
                 "&active=Y" +
-                "&campaign_id=" + campaignId +
-                "&campaign_cid=" + cidGroupOrNumber.trim() +
-                "&user_group=" + userGroupId +
+                "&campaign_id=" + safeEncode(campaignId) +
+                "&campaign_cid=" + safeEncode(cidGroupOrNumber.trim()) +
+                "&user_group=" + safeEncode(userGroupId) +
                 "&closer_campaigns=" + closerCampaignsFormatted;
 
         System.out.println(Ansi.AUTO.text("@|blue ⚙️ Applying groups to campaign " + campaignId + "...|@"));
@@ -1343,6 +1348,6 @@ public class VicidialClientSingleton {
      * @throws InterruptedException If the execution is interrupted.
      */
     public String showCampaign(String campaignId) throws IOException, InterruptedException {
-        return executeApiCall(this.buildApiUrl("show_campaign") + "&campaign_id=" + campaignId);
+        return executeApiCall(this.buildApiUrl("show_campaign") + "&campaign_id=" + safeEncode(campaignId));
     }
 }

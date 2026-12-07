@@ -11,6 +11,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.Callable;
 
+import dev.pablo.api.InputValidator;
 import dev.pablo.api.VicidialClientSingleton;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Help.Ansi;
@@ -124,8 +125,26 @@ public class DidAddCommand implements Callable<Integer> {
             return 1;
         }
 
+        if (!InputValidator.isValidIdentifier(inboundGroup.trim(), 1, 40)) {
+            System.err.println(Ansi.AUTO.text(
+                    "❌ @|red Invalid --inbound: use 1 to 40 letters, digits, underscores or hyphens. |@"));
+            return 1;
+        }
+
+        if (!InputValidator.isValidIdentifier(cidGroup.trim(), 1, 40)) {
+            System.err.println(Ansi.AUTO.text(
+                    "❌ @|red Invalid --cid: use 1 to 40 letters, digits, underscores or hyphens. |@"));
+            return 1;
+        }
+
         if (!description.isBlank() && (description.trim().length() < 6 || description.trim().length() > 50)) {
             System.err.println(Ansi.AUTO.text("❌ @|red --description must be between 6 and 50 characters. |@"));
+            return 1;
+        }
+
+        if (!description.isBlank() && !InputValidator.isValidText(description, 50)) {
+            System.err.println(Ansi.AUTO.text(
+                    "❌ @|red Invalid --description: it must contain no control characters. |@"));
             return 1;
         }
 

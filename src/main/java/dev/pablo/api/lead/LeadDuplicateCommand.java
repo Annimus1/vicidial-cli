@@ -3,6 +3,7 @@ package dev.pablo.api.lead;
 import java.io.IOException;
 import java.util.concurrent.Callable;
 
+import dev.pablo.api.InputValidator;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Help.Ansi;
 import picocli.CommandLine.Option;
@@ -56,6 +57,28 @@ public class LeadDuplicateCommand implements Callable<Integer> {
 
         if (listId.isBlank()) {
             System.err.println(Ansi.AUTO.text("❌ @|red Parameter \"List_Id\" is missing. |@ "));
+            return 1;
+        }
+
+        if (!InputValidator.isValidDigits(leadId.trim(), 1, 20)) {
+            System.err.println(Ansi.AUTO.text("❌ @|red Invalid lead id: it must contain digits only. |@"));
+            return 1;
+        }
+
+        if (!InputValidator.isValidDigits(listId.trim(), 1, 20)) {
+            System.err.println(Ansi.AUTO.text("❌ @|red Invalid list id: it must contain digits only. |@"));
+            return 1;
+        }
+
+        if (!InputValidator.isValidOptionalText(comments, 500)) {
+            System.err.println(Ansi.AUTO.text(
+                    "❌ @|red Invalid comments: at most 500 characters and no control characters. |@"));
+            return 1;
+        }
+
+        if (!InputValidator.isValidOptionalText(email, 254)) {
+            System.err.println(Ansi.AUTO.text(
+                    "❌ @|red Invalid email: at most 254 characters and no control characters. |@"));
             return 1;
         }
 
