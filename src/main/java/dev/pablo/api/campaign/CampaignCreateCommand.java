@@ -224,6 +224,10 @@ public class CampaignCreateCommand implements Callable<Integer> {
             return true;
 
         } catch (Exception e) {
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+
             String created = (describe("user group", userGroup)
                     + describe("CID group", cidGroup)
                     + describe("inbound group", inboundGroup)
@@ -235,9 +239,37 @@ public class CampaignCreateCommand implements Callable<Integer> {
             System.err.println("  " + errorMessage(e));
             System.err.println("  created before the failure: " + (created.isEmpty() ? "nothing" : created));
             System.err.println("  elapsed: " + (System.currentTimeMillis() - campaignStartedAt) + " ms");
+
+            if (debugEnabled()) {
+                e.printStackTrace(System.err);
+            }
+
             System.err.println(STEP_SEPARATOR);
             return false;
         }
+    }
+
+    /**
+     * Reports whether the full stack trace should be printed for failures.
+     *
+     * <p>
+     * Set {@code VICIDIAL_DEBUG=1} (or the {@code vicidial.debug} system property)
+     * to see the trace instead of only the top-level message.
+     * </p>
+     *
+     * @return true when debug output is enabled
+     */
+    private static boolean debugEnabled() {
+        String property = System.getProperty("vicidial.debug");
+        String env = System.getenv("VICIDIAL_DEBUG");
+
+        return isTruthy(property) || isTruthy(env);
+    }
+
+    private static boolean isTruthy(String value) {
+        return value != null && !value.isBlank()
+                && !value.equalsIgnoreCase("false")
+                && !value.equals("0");
     }
 
     /**
