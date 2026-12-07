@@ -64,7 +64,7 @@ public class VicidialClientSingleton {
     public static final String VAR_TEMPLATE_ID = "TEMPLATE_ID";
     public static final String VAR_SERVER_URL = "SERVER_URL";
 
-    public static VicidialClientSingleton instance = null;
+    private static volatile VicidialClientSingleton instance;
     private HttpClient client;
     private final String baseUrl;
     // Credentials configuration (loaded from .env or system environment variables)
@@ -182,23 +182,33 @@ public class VicidialClientSingleton {
      * <p>
      * The instance is lazily initialized with a default HttpClient configured
      * with a 10 second connection timeout and a global cookie manager.
+     * Initialization is thread-safe and performed once.
      * </p>
      *
      * @return the singleton VicidialClientSingleton instance
      */
     public static VicidialClientSingleton getInstance() {
-        if (VicidialClientSingleton.instance == null) {
-            // Add a global CookieManager to preserve PHPSESSID between methods
-            CookieManager globalCookieManager = new CookieManager();
+        VicidialClientSingleton result = instance;
 
-            HttpClient client = HttpClient.newBuilder()
-                    .cookieHandler(globalCookieManager)
-                    .connectTimeout(Duration.ofSeconds(10))
-                    .build();
-            VicidialClientSingleton.instance = new VicidialClientSingleton(client);
+        if (result == null) {
+            synchronized (VicidialClientSingleton.class) {
+                result = instance;
+
+                if (result == null) {
+                    // Add a global CookieManager to preserve PHPSESSID between methods
+                    CookieManager globalCookieManager = new CookieManager();
+
+                    HttpClient client = HttpClient.newBuilder()
+                            .cookieHandler(globalCookieManager)
+                            .connectTimeout(Duration.ofSeconds(10))
+                            .build();
+                    result = new VicidialClientSingleton(client);
+                    instance = result;
+                }
+            }
         }
 
-        return VicidialClientSingleton.instance;
+        return result;
     }
 
     /**
